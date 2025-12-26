@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Winter Japan Travel Conversation - Customizable</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* BASE STYLES */
+        * { box-sizing: border-box; }
+        body {
+            background-color: #2d3748;
+            display: grid;
+            place-items: center;
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Noto Sans JP', sans-serif;
+            color: #333;
+            padding: 40px 0;
+        }
+
+        /* SLIDE CONTAINER */
+        .slide-container {
+            width: 1280px;
+            height: 720px;
+            position: relative;
+            background-color: #fff;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            margin-bottom: 40px;
+            flex-shrink: 0;
+        }
+
+        /* BACKGROUND IMAGE LAYER */
+        .bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.85);
+            transition: background-image 0.5s ease;
+            background-color: #cbd5e0;
+        }
+        
+        /* Loading State for BG */
+        .bg-layer.loading {
+            filter: blur(10px) brightness(0.85);
+        }
+
+        /* UPLOAD CONTROLS */
+        .hidden-upload { display: none; }
+        
+        .upload-btn {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 100; /* Ensure it's on top */
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        
+        .upload-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: scale(1.05);
+        }
+
+        .bg-btn {
+            top: 20px;
+            right: 20px;
+        }
+
+        .img-btn {
+            bottom: 10px;
+            right: 10px;
+        }
+
+        /* GLASSMORPHISM CARD FOR CONTENT */
+        .content-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 94%;
+            height: 92%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            z-index: 1;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* TITLE SLIDE STYLES */
+        .title-slide .content-card {
+            background: rgba(255, 255, 255, 0.85);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 30px;
+        }
+        .title-slide h1 {
+            font-family: 'Noto Serif JP', serif;
+            font-size: 64px;
+            color: #1a365d;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+            border-bottom: 3px solid #4299e1;
+            padding-bottom: 20px;
+        }
+        
+        .title-img-container {
+            width: 65%;
+            height: 400px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border: 5px solid #fff;
+            background-color: #edf2f7;
+            position: relative; /* Context for upload button */
+        }
+        .title-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        .title-img.loaded { opacity: 1; }
+
+        /* TOP SECTION: DIALOGUE + IMAGE */
+        .top-section {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            flex: 0 0 auto;
+        }
+
+        /* DIALOGUE BOX */
+        .dialogue-box {
+            flex: 1;
+            background-color: rgba(235, 248, 255, 0.6);
+            border-radius: 12px;
+            padding: 15px 20px;
+            border-left: 5px solid #4299e1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dialogue-line {
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #cbd5e0;
+        }
+        .dialogue-line:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        .jp-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c5282;
+            font-family: 'Noto Serif JP', serif;
+            line-height: 1.3;
+        }
+        .cn-trans {
+            font-size: 15px;
+            color: #555;
+            font-family: 'Noto Sans TC', sans-serif;
+            margin-top: 2px;
+        }
+
+        /* TOP RIGHT IMAGE */
+        .slide-img-box {
+            width: 320px;
+            height: 240px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 4px solid #fff;
+            background-color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative; /* Context for upload button */
+        }
+        .slide-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        .slide-img-box img.loaded { opacity: 1; }
+        
+        /* Loading Spinner */
+        .loader {
+            position: absolute;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            z-index: 5;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* BOTTOM SECTION */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .bottom-card {
+            background-color: #f7fafc;
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #edf2f7;
+            overflow-y: auto;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #2b6cb0;
+            font-size: 18px;
+            font-weight: 700;
+            border-bottom: 2px solid #bee3f8;
+            padding-bottom: 5px;
+            position: sticky;
+            top: 0;
+            background: #f7fafc;
+            z-index: 1;
+        }
+        .section-header i { margin-right: 8px; }
+
+        .vocab-list { list-style: none; padding: 0; margin: 0; }
+        .vocab-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+        }
+        .vocab-word { font-weight: 700; color: #2d3748; font-size: 17px; font-family: 'Noto Serif JP', serif; }
+        .vocab-meaning { color: #718096; font-size: 15px; }
+
+        .grammar-point { font-size: 19px; font-weight: 700; color: #c53030; margin-bottom: 5px; font-family: 'Noto Serif JP', serif; }
+        .grammar-desc { font-size: 15px; color: #4a5568; margin-bottom: 8px; line-height: 1.4; }
+        .example-sentence { background-color: #fff; padding: 10px; border-radius: 8px; border-left: 4px solid #fc8181; }
+        .ex-jp { font-size: 15px; font-weight: 700; color: #2d3748; margin-bottom: 2px; }
+        .ex-cn { font-size: 13px; color: #718096; }
+        
+        .slide-number {
+            position: absolute;
+            bottom: 15px;
+            right: 20px;
+            color: #718096;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        ruby { font-family: 'Noto Serif JP', serif; }
+        rt { font-size: 0.6em; color: #718096; }
+    </style>
+</head>
+<body>
+
+    <!-- Slide 1: Title Slide -->
+    <div class="slide-container title-slide" id="slide1">
+        <div class="bg-layer" id="bg-1" data-prompt="scenic photorealistic winter japan mount fuji snow landscape"></div>
+        <!-- BG Upload -->
+        <input type="file" id="bg-upload-1" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-1')">
+        <label for="bg-upload-1" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <h1>冬季日本旅行会話</h1>
+            <div class="title-img-container">
+                <div class="loader"></div>
+                <img id="img-1" data-prompt="photorealistic shirakawago village winter snow traditional houses scenery" class="title-img ai-gen" alt="Winter Japan Scenery">
+                <!-- Img Upload -->
+                <input type="file" id="img-upload-1" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-1')">
+                <label for="img-upload-1" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 2: Restaurant Reservation -->
+    <div class="slide-container" id="slide2">
+        <div class="bg-layer" id="bg-2" data-prompt="photorealistic high end japanese sushi restaurant wooden interior"></div>
+        <input type="file" id="bg-upload-2" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-2')">
+        <label for="bg-upload-2" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: すみません、<ruby>予約<rt>よやく</rt></ruby>をお<ruby>願<rt>ねが</rt></ruby>いしたいんですが。</div>
+                        <div class="cn-trans">不好意思，我想要預約。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい、ありがとうございます。</div>
+                        <div class="cn-trans">好的，謝謝您。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>今<rt>こん</rt></ruby><ruby>晩<rt>ばん</rt></ruby>の<ruby>席<rt>せき</rt></ruby>は<ruby>空<rt>あ</rt></ruby>いていますか。</div>
+                        <div class="cn-trans">請問今晚還有位子嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい、ご<ruby>希望<rt>きぼう</rt></ruby>の<ruby>時間<rt>じかん</rt></ruby>はいつでしょうか。</div>
+                        <div class="cn-trans">有的，請問您希望的時間是幾點呢？</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-2" data-prompt="photorealistic warm japanese izakaya restaurant interior lanterns" class="ai-gen" alt="Restaurant Interior">
+                    <input type="file" id="img-upload-2" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-2')">
+                    <label for="img-upload-2" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語 (單字)</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>予約<rt>よやく</rt></ruby></span><span class="vocab-meaning">預約</span></li>
+                        <li class="vocab-item"><span class="vocab-word">お<ruby>願<rt>ねが</rt></ruby>い</span><span class="vocab-meaning">請求 / 拜託</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>空<rt>あ</rt></ruby>く</span><span class="vocab-meaning">有空位 / 空著</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>希望<rt>きぼう</rt></ruby></span><span class="vocab-meaning">希望 / 要求</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法 (文法)</div>
+                    <div class="grammar-point">～をお<ruby>願<rt>ねが</rt></ruby>いしたいんですが</div>
+                    <div class="grammar-desc">表示委婉的請求或願望。「～が」用來緩和語氣，表示話題的導入。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>確認<rt>かくにん</rt></ruby>をお<ruby>願<rt>ねが</rt></ruby>いしたいんですが。</div>
+                        <div class="ex-cn">我想要確認一下。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">2 / 15</div>
+    </div>
+
+    <!-- Slide 3: Specifying Date & Time -->
+    <div class="slide-container" id="slide3">
+        <div class="bg-layer" id="bg-3" data-prompt="photorealistic winter japan street kyoto snowing"></div>
+        <input type="file" id="bg-upload-3" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-3')">
+        <label for="bg-upload-3" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: いつがよろしいでしょうか。</div>
+                        <div class="cn-trans">請問什麼時候方便呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>来週<rt>らいしゅう</rt></ruby>の<ruby>金曜日<rt>きんようび</rt></ruby>がいいです。</div>
+                        <div class="cn-trans">下週五可以嗎。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>何時<rt>なんじ</rt></ruby>ごろがよろしいですか。</div>
+                        <div class="cn-trans">請問大約幾點呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>夜<rt>よる</rt></ruby>の<ruby>七時<rt>しちじ</rt></ruby>でお<ruby>願<rt>ねが</rt></ruby>いします。</div>
+                        <div class="cn-trans">麻煩請訂在晚上七點。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-3" data-prompt="photorealistic calendar and clock on wooden table japanese style" class="ai-gen" alt="Calendar/Date">
+                    <input type="file" id="img-upload-3" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-3')">
+                    <label for="img-upload-3" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>来週<rt>らいしゅう</rt></ruby></span><span class="vocab-meaning">下週</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>金曜日<rt>きんようび</rt></ruby></span><span class="vocab-meaning">星期五</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>夜<rt>よる</rt></ruby></span><span class="vocab-meaning">晚上</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>七時<rt>しちじ</rt></ruby></span><span class="vocab-meaning">七點</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～がよろしいでしょうか</div>
+                    <div class="grammar-desc">「～がいいですか」的敬語形式。詢問對方方便的時間。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>席<rt>せき</rt></ruby>はどちらがよろしいでしょうか。</div>
+                        <div class="ex-cn">請問您想要哪個位子？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">3 / 15</div>
+    </div>
+
+    <!-- Slide 4: Number of People -->
+    <div class="slide-container" id="slide4">
+        <div class="bg-layer" id="bg-4" data-prompt="photorealistic bustling japanese street crowd winter tokyo"></div>
+        <input type="file" id="bg-upload-4" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-4')">
+        <label for="bg-upload-4" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>人数<rt>にんずう</rt></ruby>は<ruby>何名様<rt>なんめいさま</rt></ruby>でしょうか。</div>
+                        <div class="cn-trans">請問人數是幾位呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>大人<rt>おとな</rt></ruby><ruby>四人<rt>よにん</rt></ruby>です。</div>
+                        <div class="cn-trans">四位大人。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: お<ruby>子<rt>こ</rt></ruby>さんはいますか。</div>
+                        <div class="cn-trans">請問有小孩嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: いいえ、<ruby>全員<rt>ぜんいん</rt></ruby><ruby>大人<rt>おとな</rt></ruby>です。</div>
+                        <div class="cn-trans">沒有，全員都是大人。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-4" data-prompt="photorealistic group of four japanese adults smiling winter coats" class="ai-gen" alt="People gathering">
+                    <input type="file" id="img-upload-4" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-4')">
+                    <label for="img-upload-4" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>人数<rt>にんずう</rt></ruby></span><span class="vocab-meaning">人數</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>何名様<rt>なんめいさま</rt></ruby></span><span class="vocab-meaning">幾位 (敬語)</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>四人<rt>よにん</rt></ruby></span><span class="vocab-meaning">四個人</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>大人<rt>おとな</rt></ruby></span><span class="vocab-meaning">大人</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～名様 (めいさま)</div>
+                    <div class="grammar-desc">服務業用來稱呼顧客人數的敬稱單位。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>二名様<rt>にめいさま</rt></ruby>、ご<ruby>案内<rt>あんない</rt></ruby>します。</div>
+                        <div class="ex-cn">兩位客人，這邊請。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">4 / 15</div>
+    </div>
+
+    <!-- Slide 5: Seating Request -->
+    <div class="slide-container" id="slide5">
+        <div class="bg-layer" id="bg-5" data-prompt="photorealistic traditional japanese tatami room serene zen"></div>
+        <input type="file" id="bg-upload-5" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-5')">
+        <label for="bg-upload-5" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>個室<rt>こしつ</rt></ruby>はありますか。</div>
+                        <div class="cn-trans">請問有包廂（個室）嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい、ご<ruby>用意<rt>ようい</rt></ruby>できます。</div>
+                        <div class="cn-trans">有的，我們可以為您準備。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: じゃ、<ruby>個室<rt>こしつ</rt></ruby>でお<ruby>願<rt>ねが</rt></ruby>いします。</div>
+                        <div class="cn-trans">那麼，麻煩給我包廂。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: かしこまりました。</div>
+                        <div class="cn-trans">好的，知道了。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-5" data-prompt="photorealistic private japanese dining room shoji doors tatami" class="ai-gen" alt="Japanese Room/Tatami">
+                    <input type="file" id="img-upload-5" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-5')">
+                    <label for="img-upload-5" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>個室<rt>こしつ</rt></ruby></span><span class="vocab-meaning">包廂/個室</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>用意<rt>ようい</rt></ruby></span><span class="vocab-meaning">準備</span></li>
+                        <li class="vocab-item"><span class="vocab-word">かしこまりました</span><span class="vocab-meaning">遵命 (知道了)</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～はありますか</div>
+                    <div class="grammar-desc">詢問某個場所是否有某物。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>日本語<rt>にほんご</rt></ruby>のメニューはありますか。</div>
+                        <div class="ex-cn">請問有日文菜單嗎？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">5 / 15</div>
+    </div>
+
+    <!-- Slide 6: Confirming Details -->
+    <div class="slide-container" id="slide6">
+        <div class="bg-layer" id="bg-6" data-prompt="photorealistic hotel reception desk japan modern lobby"></div>
+        <input type="file" id="bg-upload-6" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-6')">
+        <label for="bg-upload-6" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: お<ruby>名前<rt>なまえ</rt></ruby>と<ruby>電話<rt>でんわ</rt></ruby><ruby>番号<rt>ばんごう</rt></ruby>をお願いします。</div>
+                        <div class="cn-trans">麻煩請留下您的大名和電話號碼。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>田中<rt>たなか</rt></ruby>です。090-1234-5678です。</div>
+                        <div class="cn-trans">我姓田中。電話是090-1234-5678。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>確認<rt>かくにん</rt></ruby>いたします。<ruby>金曜日<rt>きんようび</rt></ruby>の<ruby>七時<rt>しちじ</rt></ruby>ですね。</div>
+                        <div class="cn-trans">跟您確認一下。是週五的七點對吧。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: はい、そうです。</div>
+                        <div class="cn-trans">是的，沒錯。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-6" data-prompt="photorealistic close up hands writing on paper reservation list" class="ai-gen" alt="Writing/Phone">
+                    <input type="file" id="img-upload-6" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-6')">
+                    <label for="img-upload-6" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>名前<rt>なまえ</rt></ruby></span><span class="vocab-meaning">姓名</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>電話<rt>でんわ</rt></ruby><ruby>番号<rt>ばんごう</rt></ruby></span><span class="vocab-meaning">電話號碼</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>確認<rt>かくにん</rt></ruby></span><span class="vocab-meaning">確認</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～をお願いします</div>
+                    <div class="grammar-desc">請求對方做某事，或請求給予某物時的標準禮貌說法。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp">お<ruby>会計<rt>かいけい</rt></ruby>をお<ruby>願<rt>ねが</rt></ruby>いします。</div>
+                        <div class="ex-cn">麻煩請結帳。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">6 / 15</div>
+    </div>
+
+    <!-- Slide 7: Ryokan Check-in -->
+    <div class="slide-container" id="slide7">
+        <div class="bg-layer" id="bg-7" data-prompt="photorealistic traditional japanese ryokan entrance night snow"></div>
+        <input type="file" id="bg-upload-7" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-7')">
+        <label for="bg-upload-7" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: こんばんは。チェックインをお<ruby>願<rt>ねが</rt></ruby>いします。</div>
+                        <div class="cn-trans">晚安。我想要辦理入住。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: いらっしゃいませ。<ruby>予約<rt>よやく</rt></ruby>のお<ruby>名前<rt>なまえ</rt></ruby>をどうぞ。</div>
+                        <div class="cn-trans">歡迎光臨。請問預約的大名是？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>予約<rt>よやく</rt></ruby>した<ruby>田中<rt>たなか</rt></ruby>です。</div>
+                        <div class="cn-trans">我是預約的田中。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: お<ruby>待<rt>ま</rt></ruby>ちしておりました。</div>
+                        <div class="cn-trans">我們一直在等候您。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-7" data-prompt="photorealistic japanese ryokan lobby with hostess kimono" class="ai-gen" alt="Ryokan Entrance">
+                    <input type="file" id="img-upload-7" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-7')">
+                    <label for="img-upload-7" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word">チェックイン</span><span class="vocab-meaning">Check-in</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>旅館<rt>りょかん</rt></ruby></span><span class="vocab-meaning">日式旅館</span></li>
+                        <li class="vocab-item"><span class="vocab-word">いらっしゃいませ</span><span class="vocab-meaning">歡迎光臨</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">動詞過去式 + 名詞</div>
+                    <div class="grammar-desc">用過去發生的動作來修飾名詞。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>昨日<rt>きのう</rt></ruby><ruby>買<rt>か</rt></ruby>ったカメラ。</div>
+                        <div class="ex-cn">昨天買的相機。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">7 / 15</div>
+    </div>
+
+    <!-- Slide 8: Dinner Time -->
+    <div class="slide-container" id="slide8">
+        <div class="bg-layer" id="bg-8" data-prompt="photorealistic luxurious kaiseki dinner spread japan"></div>
+        <input type="file" id="bg-upload-8" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-8')">
+        <label for="bg-upload-8" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>夕食<rt>ゆうしょく</rt></ruby>は<ruby>何時<rt>なんじ</rt></ruby>からですか。</div>
+                        <div class="cn-trans">晚餐是幾點開始呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>六時<rt>ろくじ</rt></ruby>から<ruby>八時<rt>はちじ</rt></ruby>までです。</div>
+                        <div class="cn-trans">是從六點到八點。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: じゃ、<ruby>六時<rt>ろくじ</rt></ruby><ruby>半<rt>はん</rt></ruby>に<ruby>行<rt>い</rt></ruby>きます。</div>
+                        <div class="cn-trans">那麼，我六點半去。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: わかりました。<ruby>食堂<rt>しょくどう</rt></ruby>へお<ruby>越<rt>こ</rt></ruby>しください。</div>
+                        <div class="cn-trans">好的。請到餐廳用餐。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-8" data-prompt="photorealistic delicious japanese dinner tempura sashimi set" class="ai-gen" alt="Japanese Dinner Kaiseki">
+                    <input type="file" id="img-upload-8" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-8')">
+                    <label for="img-upload-8" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>夕食<rt>ゆうしょく</rt></ruby></span><span class="vocab-meaning">晚餐</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>何時<rt>なんじ</rt></ruby>から</span><span class="vocab-meaning">從幾點開始</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>食堂<rt>しょくどう</rt></ruby></span><span class="vocab-meaning">餐廳/食堂</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～から～まで</div>
+                    <div class="grammar-desc">表示時間或空間的起點與終點。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>東京<rt>とうきょう</rt></ruby>から<ruby>大阪<rt>おおさか</rt></ruby>まで。</div>
+                        <div class="ex-cn">從東京到大阪。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">8 / 15</div>
+    </div>
+
+    <!-- Slide 9: Onsen Inquiry -->
+    <div class="slide-container" id="slide9">
+        <div class="bg-layer" id="bg-9" data-prompt="photorealistic japanese onsen hot spring mist outdoor winter"></div>
+        <input type="file" id="bg-upload-9" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-9')">
+        <label for="bg-upload-9" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>大浴場<rt>だいよくじょう</rt></ruby>はどこですか。</div>
+                        <div class="cn-trans">大浴場在哪裡呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>一階<rt>いっかい</rt></ruby>の<ruby>奥<rt>おく</rt></ruby>にございます。</div>
+                        <div class="cn-trans">在一樓的裡面。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>露天風呂<rt>ろてんぶろ</rt></ruby>もありますか。</div>
+                        <div class="cn-trans">也有露天溫泉嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい、<ruby>景色<rt>けしき</rt></ruby>がきれいですよ。</div>
+                        <div class="cn-trans">有的，景色很漂亮喔。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-9" data-prompt="photorealistic outdoor rotenburo hot spring japan snow view" class="ai-gen" alt="Onsen / Hot Spring">
+                    <input type="file" id="img-upload-9" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-9')">
+                    <label for="img-upload-9" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>大浴場<rt>だいよくじょう</rt></ruby></span><span class="vocab-meaning">大浴場</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>奥<rt>おく</rt></ruby></span><span class="vocab-meaning">裡面/盡頭</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>露天風呂<rt>ろてんぶろ</rt></ruby></span><span class="vocab-meaning">露天溫泉</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～はどこですか</div>
+                    <div class="grammar-desc">詢問地點的常用句型。「...在哪裡？」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp">トイレはどこですか。</div>
+                        <div class="ex-cn">廁所在哪裡？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">9 / 15</div>
+    </div>
+
+    <!-- Slide 10: Snow Festival Directions -->
+    <div class="slide-container" id="slide10">
+        <div class="bg-layer" id="bg-10" data-prompt="photorealistic sapporo snow festival ice sculptures night lights"></div>
+        <input type="file" id="bg-upload-10" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-10')">
+        <label for="bg-upload-10" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>雪<rt>ゆき</rt></ruby><ruby>祭<rt>まつ</rt></ruby>りの<ruby>会場<rt>かいじょう</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きたいです。</div>
+                        <div class="cn-trans">我想去雪祭的會場。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: ここから<ruby>歩<rt>ある</rt></ruby>いて<ruby>十分<rt>じゅっぷん</rt></ruby>ですよ。</div>
+                        <div class="cn-trans">從這裡走路只要10分鐘喔。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>道<rt>みち</rt></ruby>を<ruby>教<rt>おし</rt></ruby>えてくれませんか。</div>
+                        <div class="cn-trans">可以告訴我路怎麼走嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: まっすぐ<ruby>行<rt>い</rt></ruby>くと、<ruby>公園<rt>こうえん</rt></ruby>があります。</div>
+                        <div class="cn-trans">直走的話，就會看到公園。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-10" data-prompt="photorealistic snow festival japan street view winter cute snowman" class="ai-gen" alt="Snow Festival / Winter Street">
+                    <input type="file" id="img-upload-10" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-10')">
+                    <label for="img-upload-10" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>雪<rt>ゆき</rt></ruby><ruby>祭<rt>まつ</rt></ruby>り</span><span class="vocab-meaning">雪祭</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>会場<rt>かいじょう</rt></ruby></span><span class="vocab-meaning">會場</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>歩<rt>ある</rt></ruby>いて</span><span class="vocab-meaning">走路(去)</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～たいです</div>
+                    <div class="grammar-desc">表示說話者的願望。「想要做...」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>写真<rt>しゃしん</rt></ruby>を<ruby>撮<rt>と</rt></ruby>りたいです。</div>
+                        <div class="ex-cn">我想要拍照。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">10 / 15</div>
+    </div>
+
+    <!-- Slide 11: Street Food -->
+    <div class="slide-container" id="slide11">
+        <div class="bg-layer" id="bg-11" data-prompt="photorealistic japanese yatai food stall winter night steam"></div>
+        <input type="file" id="bg-upload-11" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-11')">
+        <label for="bg-upload-11" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>甘酒<rt>あまざけ</rt></ruby>を<ruby>一<rt>ひと</rt></ruby>つください。</div>
+                        <div class="cn-trans">請給我一杯甜酒。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい、<ruby>五百<rt>ごひゃく</rt></ruby><ruby>円<rt>えん</rt></ruby>です。</div>
+                        <div class="cn-trans">好的，是五百日圓。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>熱<rt>あつ</rt></ruby>いので、<ruby>気<rt>き</rt></ruby>をつけてください。</div>
+                        <div class="cn-trans">因為很燙，請小心。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: いただきます。おいしそう！</div>
+                        <div class="cn-trans">我要開動了。看起來很好吃！</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-11" data-prompt="photorealistic japanese amazake sweet sake hot drink cup" class="ai-gen" alt="Amazake/Hot drink">
+                    <input type="file" id="img-upload-11" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-11')">
+                    <label for="img-upload-11" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>甘酒<rt>あまざけ</rt></ruby></span><span class="vocab-meaning">甜酒(釀)</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>一<rt>ひと</rt></ruby>つ</span><span class="vocab-meaning">一個</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>熱<rt>あつ</rt></ruby>い</span><span class="vocab-meaning">燙的/熱的</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～をください</div>
+                    <div class="grammar-desc">購買物品或索取物品時的常用語。「請給我...」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp">これをください。</div>
+                        <div class="ex-cn">請給我這個。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">11 / 15</div>
+    </div>
+
+    <!-- Slide 12: Train Ticket -->
+    <div class="slide-container" id="slide12">
+        <div class="bg-layer" id="bg-12" data-prompt="photorealistic busy japanese train station shinkansen platform winter"></div>
+        <input type="file" id="bg-upload-12" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-12')">
+        <label for="bg-upload-12" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>箱根<rt>はこね</rt></ruby>までの<ruby>切符<rt>きっぷ</rt></ruby>をください。</div>
+                        <div class="cn-trans">請給我到箱根的車票。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>指定席<rt>していせき</rt></ruby>ですか、<ruby>自由席<rt>じゆうせき</rt></ruby>ですか。</div>
+                        <div class="cn-trans">是對號座（指定席）還是自由座呢？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: <ruby>指定席<rt>していせき</rt></ruby>でお<ruby>願<rt>ねが</rt></ruby>いします。</div>
+                        <div class="cn-trans">麻煩給我對號座。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: <ruby>二<rt>に</rt></ruby><ruby>枚<rt>まい</rt></ruby>ですね。<ruby>二千<rt>にせん</rt></ruby><ruby>円<rt>えん</rt></ruby>です。</div>
+                        <div class="cn-trans">兩張票對吧。是兩千日圓。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-12" data-prompt="photorealistic japanese ticket machine screen train station" class="ai-gen" alt="Train Ticket/Station">
+                    <input type="file" id="img-upload-12" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-12')">
+                    <label for="img-upload-12" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>切符<rt>きっぷ</rt></ruby></span><span class="vocab-meaning">車票</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>指定席<rt>していせき</rt></ruby></span><span class="vocab-meaning">指定席</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>自由席<rt>じゆうせき</rt></ruby></span><span class="vocab-meaning">自由席</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～までの～</div>
+                    <div class="grammar-desc">「到...為止的...」。用來修飾後面的名詞(如車票)。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>空港<rt>くうこう</rt></ruby>までのバス。</div>
+                        <div class="ex-cn">到機場的巴士。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">12 / 15</div>
+    </div>
+
+    <!-- Slide 13: Ski Rental -->
+    <div class="slide-container" id="slide13">
+        <div class="bg-layer" id="bg-13" data-prompt="photorealistic ski resort japan niseko powder snow sunny"></div>
+        <input type="file" id="bg-upload-13" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-13')">
+        <label for="bg-upload-13" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: スキーのレンタルはありますか。</div>
+                        <div class="cn-trans">請問有滑雪用具的租借嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: はい。<ruby>靴<rt>くつ</rt></ruby>のサイズは<ruby>何<rt>なん</rt></ruby>ですか。</div>
+                        <div class="cn-trans">有的。請問鞋子的尺寸是多少？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: 26センチです。ウェアも借りたいです。</div>
+                        <div class="cn-trans">是26公分。我也想借滑雪裝。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: こちらで<ruby>選<rt>えら</rt></ruby>んでください。</div>
+                        <div class="cn-trans">請在這邊挑選。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-13" data-prompt="photorealistic ski rental shop interior racks of skis" class="ai-gen" alt="Ski Resort/Rental">
+                    <input type="file" id="img-upload-13" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-13')">
+                    <label for="img-upload-13" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word">レンタル</span><span class="vocab-meaning">租借(Rental)</span></li>
+                        <li class="vocab-item"><span class="vocab-word">サイズ</span><span class="vocab-meaning">尺寸(Size)</span></li>
+                        <li class="vocab-item"><span class="vocab-word">ウェア</span><span class="vocab-meaning">服裝/雪衣(Wear)</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～は何ですか</div>
+                    <div class="grammar-desc">詢問內容或詳情。「...是什麼？」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>仕事<rt>しごと</rt></ruby>は<ruby>何<rt>なん</rt></ruby>ですか。</div>
+                        <div class="ex-cn">您的工作是什麼？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">13 / 15</div>
+    </div>
+
+    <!-- Slide 14: Photo Request -->
+    <div class="slide-container" id="slide14">
+        <div class="bg-layer" id="bg-14" data-prompt="photorealistic scenic tourist spot japan winter temple view"></div>
+        <input type="file" id="bg-upload-14" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-14')">
+        <label for="bg-upload-14" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: すみません、<ruby>写真<rt>しゃしん</rt></ruby>を<ruby>撮<rt>と</rt></ruby>ってもらえませんか。</div>
+                        <div class="cn-trans">不好意思，能幫我們拍張照嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: いいですよ。<ruby>背景<rt>はいけい</rt></ruby>はここでいいですか。</div>
+                        <div class="cn-trans">可以喔。背景選這裡可以嗎？</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: はい。シャッターはここです。</div>
+                        <div class="cn-trans">可以。快門在這裡。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: いきますよ。はい、チーズ！</div>
+                        <div class="cn-trans">要拍囉。來，笑一個（Cheese）！</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-14" data-prompt="photorealistic hands holding a camera taking a picture of landscape" class="ai-gen" alt="Camera/Taking Photo">
+                    <input type="file" id="img-upload-14" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-14')">
+                    <label for="img-upload-14" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word"><ruby>写真<rt>しゃしん</rt></ruby></span><span class="vocab-meaning">照片</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>撮<rt>と</rt></ruby>る</span><span class="vocab-meaning">拍照/攝影</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>背景<rt>はいけい</rt></ruby></span><span class="vocab-meaning">背景</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">～てもらえませんか</div>
+                    <div class="grammar-desc">請求別人為自己做某事。「能請您幫我...嗎？」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp"><ruby>書<rt>か</rt></ruby>いてもらえませんか。</div>
+                        <div class="ex-cn">能請您幫我寫嗎？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">14 / 15</div>
+    </div>
+
+    <!-- Slide 15: Departure -->
+    <div class="slide-container" id="slide15">
+        <div class="bg-layer" id="bg-15" data-prompt="photorealistic japanese airport departure gate winter snow outside"></div>
+        <input type="file" id="bg-upload-15" accept="image/*" class="hidden-upload" onchange="updateBg(this, 'bg-15')">
+        <label for="bg-upload-15" class="upload-btn bg-btn"><i class="fas fa-image"></i> 更換背景</label>
+
+        <div class="content-card">
+            <div class="top-section">
+                <div class="dialogue-box">
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: お<ruby>世話<rt>せわ</rt></ruby>になりました。<ruby>楽<rt>たの</rt></ruby>しかったです。</div>
+                        <div class="cn-trans">受您照顧了。我們玩得很開心。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: ありがとうございました。またお<ruby>越<rt>こ</rt></ruby>しください。</div>
+                        <div class="cn-trans">非常謝謝您。請再次光臨。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">A: さようなら。<ruby>気<rt>き</rt></ruby>をつけて。</div>
+                        <div class="cn-trans">再見。請保重。</div>
+                    </div>
+                    <div class="dialogue-line">
+                        <div class="jp-text">B: お<ruby>気<rt>き</rt></ruby>をつけてお<ruby>帰<rt>かえ</rt></ruby>りください。</div>
+                        <div class="cn-trans">請小心慢走（回家）。</div>
+                    </div>
+                </div>
+                <div class="slide-img-box">
+                    <div class="loader"></div>
+                    <img id="img-15" data-prompt="photorealistic travel suitcases luggage in airport hall" class="ai-gen" alt="Japan Street/Leaving">
+                    <input type="file" id="img-upload-15" accept="image/*" class="hidden-upload" onchange="updateImg(this, 'img-15')">
+                    <label for="img-upload-15" class="upload-btn img-btn"><i class="fas fa-camera"></i> 更換圖片</label>
+                </div>
+            </div>
+            <div class="bottom-grid">
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-book-open"></i> 単語</div>
+                    <ul class="vocab-list">
+                        <li class="vocab-item"><span class="vocab-word">お<ruby>世話<rt>せわ</rt></ruby>になる</span><span class="vocab-meaning">受照顧</span></li>
+                        <li class="vocab-item"><span class="vocab-word"><ruby>楽<rt>たの</rt></ruby>しい</span><span class="vocab-meaning">愉快的</span></li>
+                        <li class="vocab-item"><span class="vocab-word">また</span><span class="vocab-meaning">再次/又</span></li>
+                    </ul>
+                </div>
+                <div class="bottom-card">
+                    <div class="section-header"><i class="fa-solid fa-lightbulb"></i> 文法</div>
+                    <div class="grammar-point">お～ください</div>
+                    <div class="grammar-desc">尊敬語的命令形，請對方做某事。「請...」。</div>
+                    <div class="example-sentence">
+                        <div class="ex-jp">お<ruby>座<rt>すわ</rt></ruby>りください。</div>
+                        <div class="ex-cn">請坐。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slide-number">15 / 15</div>
+    </div>
+
+    <script>
+        // Global functions for handling uploads
+        function updateBg(input, elementId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const bgElement = document.getElementById(elementId);
+                    bgElement.style.backgroundImage = `url('${e.target.result}')`;
+                    // Remove loading class if present
+                    bgElement.classList.remove('loading');
+                    // Remove AI prompt to stop regeneration on resize/etc
+                    bgElement.removeAttribute('data-prompt');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function updateImg(input, elementId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgElement = document.getElementById(elementId);
+                    imgElement.src = e.target.result;
+                    imgElement.classList.add('loaded');
+                    // Hide loader
+                    const loader = imgElement.parentElement.querySelector('.loader');
+                    if(loader) loader.style.display = 'none';
+                    // Remove AI prompt
+                    imgElement.removeAttribute('data-prompt');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const seed = Math.floor(Math.random() * 999999);
+            
+            // Generate Background Images
+            document.querySelectorAll('.bg-layer').forEach((el, index) => {
+                const prompt = el.getAttribute('data-prompt');
+                if(prompt) {
+                    el.classList.add('loading');
+                    const img = new Image();
+                    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1280&height=720&nologo=true&seed=${seed + index}`;
+                    img.onload = () => {
+                        // Only update if user hasn't uploaded a custom image already (which would remove data-prompt)
+                        if(el.hasAttribute('data-prompt')) {
+                            el.style.backgroundImage = `url('${url}')`;
+                            el.classList.remove('loading');
+                        }
+                    };
+                    img.src = url;
+                }
+            });
+
+            // Generate Inset Images
+            document.querySelectorAll('img.ai-gen').forEach((el, index) => {
+                const prompt = el.getAttribute('data-prompt');
+                if(prompt) {
+                    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=640&height=480&nologo=true&seed=${seed + index + 100}`;
+                    el.onload = () => {
+                         if(el.hasAttribute('data-prompt')) {
+                            el.classList.add('loaded');
+                            const loader = el.parentElement.querySelector('.loader');
+                            if(loader) loader.style.display = 'none';
+                         }
+                    };
+                    el.src = url;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
